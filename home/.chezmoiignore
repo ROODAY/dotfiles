@@ -1,0 +1,9 @@
+{{- if ne .chezmoi.os "windows" }}
+AppData
+{{- else }}
+.bashrc
+.zshrc
+.p10k.zsh
+.taskrc
+.config/nvim
+{{- end }}

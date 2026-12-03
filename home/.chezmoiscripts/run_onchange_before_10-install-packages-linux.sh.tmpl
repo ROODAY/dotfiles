@@ -1,0 +1,43 @@
+{{- if eq .chezmoi.os "linux" -}}
+#!/usr/bin/env bash
+# Installs the system packages the dotfiles rely on. chezmoi reruns this
+# whenever this file's contents change, e.g. when a package is added.
+set -euo pipefail
+
+{{ if .isDeck -}}
+echo "[chezmoi] SteamOS: skipping system packages (read-only root fs). Use brew for extras."
+{{- else if or (eq .chezmoi.osRelease.id "ubuntu" "debian") (and (hasKey .chezmoi.osRelease "idLike") (contains "debian" .chezmoi.osRelease.idLike)) -}}
+echo "[chezmoi] Installing apt packages (sudo may prompt)..."
+sudo apt-get update -qq
+sudo apt-get install -y \
+    zsh git curl wget \
+    fonts-font-awesome \
+    taskwarrior timewarrior \
+    html-xml-utils
+
+# Neovim: apt's version is usually too old for lazy.nvim, so use the upstream tarball.
+if ! command -v nvim >/dev/null 2>&1 && [ ! -x /opt/nvim-linux64/bin/nvim ]; then
+    case "$(uname -m)" in
+        x86_64)  nvim_pkg=nvim-linux-x86_64 ;;
+        aarch64) nvim_pkg=nvim-linux-arm64 ;;
+        *)       nvim_pkg= ;;
+    esac
+    if [ -n "$nvim_pkg" ]; then
+        echo "[chezmoi] Installing Neovim to /opt/$nvim_pkg..."
+        curl -fsSL "https://github.com/neovim/neovim/releases/latest/download/$nvim_pkg.tar.gz" \
+            | sudo tar -xz -C /opt
+    else
+        echo "[chezmoi] No Neovim tarball for $(uname -m); install nvim by hand."
+    fi
+fi
+
+# Make zsh the login shell
+zsh_path="$(command -v zsh)"
+if [ "$(getent passwd "$USER" | cut -d: -f7)" != "$zsh_path" ]; then
+    echo "[chezmoi] Changing login shell to $zsh_path"
+    sudo chsh -s "$zsh_path" "$USER"
+fi
+{{- else -}}
+echo "[chezmoi] Unrecognized distro '{{ .chezmoi.osRelease.id }}': install zsh, git, taskwarrior, timewarrior, nvim by hand."
+{{- end }}
+{{ end -}}

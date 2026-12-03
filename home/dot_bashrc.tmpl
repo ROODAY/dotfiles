@@ -117,7 +117,7 @@ if ! shopt -oq posix; then
 fi
 
 alias tt="taskwarrior-tui"
-alias config='/usr/bin/git --git-dir=$HOME/.cfg/ --work-tree=$HOME'
+alias cz=chezmoi
 alias ls='ls -a1 --group-directories-first --color=auto'
 alias in='task add +in'
 export PS1='[Inbox: $(task +in +PENDING count)] '$PS1
@@ -147,3 +147,7 @@ read_and_review (){
 alias rnr=read_and_review
 export VISUAL=vim
 export EDITOR="$VISUAL"
+{{- if .isDeck }}
+# The Deck's login shell stays bash; hop into zsh for interactive sessions
+[[ $- == *i* && -x /usr/bin/zsh && -z "$ZSH_VERSION" ]] && exec /usr/bin/zsh
+{{- end }}

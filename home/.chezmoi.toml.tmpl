@@ -1,0 +1,12 @@
+{{- /* Evaluated by `chezmoi init`; the result is saved to ~/.config/chezmoi/chezmoi.toml.
+       Detection is automatic. To force a value on one machine, edit that file directly. */ -}}
+{{- $isDeck := false -}}
+{{- if and (eq .chezmoi.os "linux") (hasKey .chezmoi.osRelease "id") -}}
+{{-   $isDeck = eq .chezmoi.osRelease.id "steamos" -}}
+{{- end -}}
+
+[data]
+    isDeck = {{ $isDeck }}
+
+[edit]
+    command = "nvim"

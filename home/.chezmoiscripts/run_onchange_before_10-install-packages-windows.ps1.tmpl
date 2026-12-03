@@ -1,0 +1,24 @@
+{{- if eq .chezmoi.os "windows" -}}
+# Installs the Windows apps the dotfiles rely on. chezmoi reruns this
+# whenever this file's contents change, e.g. when a package is added.
+$ErrorActionPreference = 'Stop'
+
+if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+    Write-Host "[chezmoi] winget not found; skipping package installs."
+    exit 0
+}
+
+$packages = @(
+    'Git.Git',
+    'Neovim.Neovim',
+    'Microsoft.WindowsTerminal'
+)
+
+foreach ($id in $packages) {
+    winget list --exact --id $id --accept-source-agreements *> $null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "[chezmoi] Installing $id..."
+        winget install --exact --id $id --silent --accept-package-agreements --accept-source-agreements
+    }
+}
+{{ end -}}
