@@ -1,5 +1,6 @@
 {{- if ne .chezmoi.os "windows" }}
 AppData
+Documents
 {{- else }}
 .bashrc
 .zshrc

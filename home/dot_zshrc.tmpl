@@ -142,11 +142,6 @@ source $ZSH/oh-my-zsh.sh
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
-{{- if .isDeck }}
-# Always show user@host in the prompt on the Deck (p10k hides it outside SSH/sudo by default)
-unset POWERLEVEL9K_CONTEXT_{DEFAULT,SUDO}_{CONTENT,VISUAL_IDENTIFIER}_EXPANSION
-(( ! $+functions[p10k] )) || p10k reload
-{{- end }}
 
 alias cz=chezmoi
 alias ls='ls -a1 --group-directories-first --color=auto'
