@@ -147,6 +147,10 @@ read_and_review (){
 alias rnr=read_and_review
 export VISUAL=vim
 export EDITOR="$VISUAL"
+
+# Tool environments, wherever they're installed
+[ -f "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 {{- if .isDeck }}
 # The Deck's login shell stays bash; hop into zsh for interactive sessions
 [[ $- == *i* && -x /usr/bin/zsh && -z "$ZSH_VERSION" ]] && exec /usr/bin/zsh

@@ -109,6 +109,9 @@ ZSH_THEME="powerlevel10k/powerlevel10k"
 # Add wisely, as too many plugins slow down shell startup.
 plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
 
+# Extra completion functions (e.g. from `uv generate-shell-completion`); must precede compinit in oh-my-zsh
+[[ -d ~/.zfunc ]] && fpath+=~/.zfunc
+
 source $ZSH/oh-my-zsh.sh
 
 # User configuration
@@ -194,9 +197,24 @@ alias v=vim
 alias nv=nvim
 
 alias src='omz reload'
+{{- if .chezmoi.kernel.osrelease | lower | contains "microsoft" }}
+
+# WSL: use Windows' OpenSSH so keys come from the Windows SSH agent
+alias ssh='ssh.exe'
+alias ssh-add='ssh-add.exe'
+{{- end }}
 
 set -o vi
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+
+# Tool environments, wherever they're installed
+[[ -f $HOME/.local/bin/env ]] && . "$HOME/.local/bin/env"
+[[ -f $HOME/.cargo/env ]] && . "$HOME/.cargo/env"
+if [[ -d $HOME/luthen-interop/bun ]]; then
+  export BUN_INSTALL="$HOME/luthen-interop/bun"
+  export PATH="$BUN_INSTALL/bin:$PATH"
+  [[ -s $BUN_INSTALL/_bun ]] && source "$BUN_INSTALL/_bun"
+fi
 
