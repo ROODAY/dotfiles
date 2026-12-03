@@ -2,25 +2,30 @@
 # oh-my-zsh and its add-ons. Cloned on first apply, and `git pull`ed when
 # refreshPeriod has passed (or on `chezmoi update` / `chezmoi apply -R`).
 # Existing clones from the old manual install are reused as-is.
+# core.autocrlf=false: a global autocrlf=true (e.g. on WSL) would otherwise check
+# these out with CRLF line endings, which zsh cannot parse.
 
 [".oh-my-zsh"]
     type = "git-repo"
     url = "https://github.com/ohmyzsh/ohmyzsh.git"
     refreshPeriod = "168h"
+    clone.args = ["--config", "core.autocrlf=false"]
 
 [".oh-my-zsh/custom/plugins/zsh-autosuggestions"]
     type = "git-repo"
     url = "https://github.com/zsh-users/zsh-autosuggestions.git"
     refreshPeriod = "168h"
+    clone.args = ["--config", "core.autocrlf=false"]
 
 [".oh-my-zsh/custom/plugins/zsh-syntax-highlighting"]
     type = "git-repo"
     url = "https://github.com/zsh-users/zsh-syntax-highlighting.git"
     refreshPeriod = "168h"
+    clone.args = ["--config", "core.autocrlf=false"]
 
 [".oh-my-zsh/custom/themes/powerlevel10k"]
     type = "git-repo"
     url = "https://github.com/romkatv/powerlevel10k.git"
     refreshPeriod = "168h"
-    clone.args = ["--depth", "1"]
+    clone.args = ["--depth", "1", "--config", "core.autocrlf=false"]
 {{- end }}
