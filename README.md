@@ -5,11 +5,21 @@ per-machine differences are templates under `home/` (chosen by `.chezmoiroot`).
 
 | Machine | How it's detected | What differs |
 |---|---|---|
-| Ubuntu/Debian servers, WSL | `osRelease.id` | apt packages, Neovim tarball, `chsh` to zsh |
-| Steam Deck | `osRelease.id == "steamos"` → `isDeck` | no system packages; bash `exec`s zsh; keep-awake over SSH; prompt always shows `user@host` |
-| Windows | `.chezmoi.os == "windows"` | only `.vimrc`, nvim config (`%LOCALAPPDATA%\nvim`) and Windows Terminal settings; winget installs Git, Neovim, Windows Terminal |
+| Ubuntu/Debian servers | `osRelease.id` / `idLike` | apt packages, Neovim tarball, `chsh` to zsh |
+| WSL | same as above, plus kernel `osrelease` contains `microsoft` | also: `ssh`/`ssh-add` aliased to Windows' `ssh.exe`, so keys come from the Windows agent |
+| Steam Deck | `osRelease.id == "steamos"` → `isDeck` | no system packages (read-only root fs); bash `exec`s zsh; keeps the Deck awake while SSH'd in |
+| Windows | `.chezmoi.os == "windows"` | only `.vimrc`, nvim config (`%LOCALAPPDATA%\nvim`), Windows Terminal settings and PowerShell profiles (`vim`/`v` → nvim, `cz` → chezmoi); winget installs Git, Neovim, Windows Terminal |
 
 To override detection on one machine, edit `isDeck` in `~/.config/chezmoi/chezmoi.toml`.
+
+The same on every Linux host:
+- oh-my-zsh, zsh-autosuggestions, zsh-syntax-highlighting and powerlevel10k are chezmoi
+  externals: cloned on first apply and refreshed weekly. They're cloned with
+  `core.autocrlf=false`, because a global `autocrlf=true` (as on WSL) would give them CRLF
+  line endings that zsh can't parse.
+- The prompt always shows `user@host`.
+- Optional tools load only if present: brew, uv (`~/.local/bin/env`), cargo, `~/.zfunc`
+  completions, bun.
 
 ## New machine
 
@@ -17,6 +27,7 @@ Linux (Ubuntu/Debian, WSL, Steam Deck):
 
 ```sh
 sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin init --apply ROODAY
+exec zsh
 ```
 
 Windows (PowerShell):
@@ -26,45 +37,39 @@ winget install twpayne.chezmoi
 chezmoi init --apply ROODAY
 ```
 
-Then open a new shell. On Linux the first apply installs packages (sudo prompts), clones
-oh-my-zsh, zsh-autosuggestions, zsh-syntax-highlighting and powerlevel10k, and switches
-the login shell to zsh. The SSH key is no longer part of setup, because the repo is public
-and clones over HTTPS. To push from a machine, see below.
+On Ubuntu/Debian the first apply installs packages (sudo prompts) and switches the login
+shell to zsh. No SSH key is needed, because the repo is public and clones over HTTPS. To
+push from a machine, use `init --ssh` instead, or see below.
+
+## Staying up to date
+
+New zsh shells check GitHub in the background about once a day, and print
+`dotfiles: N new commit(s), run cz update` when the host is behind. `cz update` pulls and
+applies. Nothing applies automatically.
 
 ## Day to day
 
 | Task | Command |
 |---|---|
-| Edit a managed file | `chezmoi edit ~/.zshrc` (then `chezmoi apply`), or `chezmoi edit --apply ~/.zshrc` |
-| Changed a plain (non-template) file in place | `chezmoi re-add` |
-| See what would change | `chezmoi diff` |
-| Pull + apply on another machine | `chezmoi update` |
-| Commit/push changes | `chezmoi cd`, then use git as normal (or `chezmoi git -- ...`) |
-| Start tracking a new file | `chezmoi add ~/.something` |
+| Edit a managed file | `cz edit --apply ~/.zshrc` |
+| Changed a plain (non-template) file in place | `cz re-add` |
+| See what would change | `cz diff` |
+| Pull + apply | `cz update` |
+| Commit/push changes | `cz cd`, then use git as normal (`exit` to come back) |
+| Start tracking a new file | `cz add ~/.something` |
 
-`alias cz=chezmoi` is defined in both shells.
+`cz` is an alias for `chezmoi` in zsh, bash and PowerShell.
 
-Templates (`.tmpl`): `.zshrc`, `.bashrc`. `chezmoi re-add` skips them, so use `chezmoi edit` for those.
+Templates (`.tmpl`): `.zshrc`, `.bashrc`, and Windows' nvim config and Windows PowerShell
+profile (copies of the Linux nvim files and the PowerShell 7 profile). `cz re-add` skips
+templates, so use `cz edit` for those.
 
 To push from a machine that cloned over HTTPS:
-`chezmoi git -- remote set-url origin git@github.com:ROODAY/dotfiles.git`
+`cz git -- remote set-url origin git@github.com:ROODAY/dotfiles.git`
 
-## Migrating a machine from the old bare repo (`~/.cfg`)
+## Adding a new kind of host
 
-1. Commit anything unsaved in the old setup: `config status`. Fold any changes into this
-   repo first, because the next steps overwrite those files.
-2. Install chezmoi and clone the repo **without applying**:
-   ```sh
-   sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin
-   ~/.local/bin/chezmoi init ROODAY            # add --branch chezmoi until it's merged into master
-   ```
-3. Review the changes: `~/.local/bin/chezmoi diff`. Expect only the intended changes: the
-   `config` alias becomes `cz`, the brew/PATH lines, and the Deck blocks on the Deck.
-4. Apply: `~/.local/bin/chezmoi apply`
-5. Remove the bare repo: `rm -rf ~/.cfg`. Your files stay where they are; from now on
-   chezmoi manages them.
-6. `exec zsh`
-
-**Don't run `config pull` on an unmigrated machine after the `chezmoi` branch is merged into
-master.** The bare repo would apply the renames and delete `~/.zshrc`, `~/.bashrc` and the
-rest from `$HOME`.
+Add a detected flag to `home/.chezmoi.toml.tmpl` (machines pick it up on `cz init`), or
+test `.chezmoi.*` directly in a template. Then wrap the differing lines in
+`{{ if .flag }} … {{ end }}`. Use `home/.chezmoiignore` for files that shouldn't exist on
+some hosts at all.
